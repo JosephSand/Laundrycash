@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lavandería Familiar - Local Storage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f1f5f9;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .user-card-jose { border-left: 6px solid #2563eb; background-color: #eff6ff; }
+        .user-card-william { border-left: 6px solid #059669; background-color: #ecfdf5; }
+        .user-card-emanuel { border-left: 6px solid #d97706; background-color: #fffbeb; }
+        .user-card-martin { border-left: 6px solid #dc2626; background-color: #fef2f2; }
+
+        .btn-hover { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-hover:active { transform: scale(0.95); opacity: 0.8; }
+
+        .glass-header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+
+        .scale-in {
+            animation: scaleIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 flex flex-col items-center">
+
+    <div id="app" class="w-full max-w-md bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-200">
+        
+        <!-- HEADER -->
+        <header class="glass-header p-8 text-white text-center relative">
+            <div id="sync-status" class="absolute top-4 left-6 text-[8px] font-bold uppercase tracking-widest text-slate-500">
+                <span class="inline-block w-2 h-2 bg-emerald-500 rounded-full mr-1"></span>
+                <span>Memoria del Dispositivo</span>
+            </div>
+            <div id="user-indicator" class="absolute top-4 right-6 text-[10px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1">
+                <span id="active-icon"></span>
+                <span id="active-name">Sin Perfil</span>
+            </div>
+            <h1 class="text-xs font-black uppercase tracking-[0.3em] text-slate-500 mb-2 text-center">Estado de Cuenta</h1>
+            <div class="text-5xl font-extrabold tracking-tighter text-center" id="balance-display">$0.00</div>
+            <p class="text-[10px] mt-2 text-slate-400 font-bold text-center uppercase">Datos Guardados Localmente</p>
+        </header>
+
+        <!-- USER SELECTION -->
+        <div id="view-selection" class="p-6 space-y-4">
+            <h2 class="text-sm font-bold text-slate-500 uppercase tracking-widest px-2 mb-2 text-center">Identifícate</h2>
+            <div class="grid grid-cols-1 gap-3">
+                <button onclick="handleLoginClick('Jose')" class="flex items-center justify-between p-5 rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 font-bold btn-hover shadow-sm">
+                    <div class="flex items-center gap-3"><span>🐺</span><span>Jose</span></div>
+                    <span class="text-[9px] bg-blue-600 text-white px-3 py-1 rounded-full font-black uppercase">Admin</span>
+                </button>
+                <button onclick="enterApp('William', false)" class="flex items-center justify-between p-5 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold btn-hover shadow-sm">
+                    <div class="flex items-center gap-3"><span>🦊</span><span>William</span></div>
+                    <span>🧼</span>
+                </button>
+                <button onclick="enterApp('Emanuel', false)" class="flex items-center justify-between p-5 rounded-2xl border border-amber-200 bg-amber-50 text-amber-700 font-bold btn-hover shadow-sm">
+                    <div class="flex items-center gap-3"><span>🐱</span><span>Emanuel</span></div>
+                    <span>⚡</span>
+                </button>
+                <button onclick="enterApp('Martin', false)" class="flex items-center justify-between p-5 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 font-bold btn-hover shadow-sm">
+                    <div class="flex items-center gap-3"><span>🦁</span><span>Martin</span></div>
+                    <span>🔥</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="view-dashboard" class="hidden p-6 space-y-6">
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="showWashConfirmation()" class="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-3xl border border-slate-200 btn-hover group text-center text-slate-800">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm mb-3 mx-auto">🫧</div>
+                    <span class="font-bold uppercase text-[10px] tracking-widest">Lavar</span>
+                    <span class="text-sm font-black text-blue-600 mt-1">$2.25</span>
+                </button>
+                <button onclick="openDryModal()" class="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-3xl border border-slate-200 btn-hover group text-center text-slate-800">
+                    <div class="w-14 h-14 bg-white rounded-2xl flex items-center justify-center text-3xl shadow-sm mb-3 mx-auto">💨</div>
+                    <span class="font-bold uppercase text-[10px] tracking-widest">Secar</span>
+                    <span class="text-sm font-black text-orange-600 mt-1">$0.65</span>
+                </button>
+            </div>
+
+            <div>
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 px-2">Historial Guardado</h3>
+                <div id="history-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- ADMIN TOOLS -->
+            <div id="admin-tools" class="hidden bg-slate-100 rounded-3xl p-5 border border-slate-200 space-y-3">
+                <p class="text-[10px] font-black text-slate-500 uppercase tracking-wider text-center">Gestión de Saldo</p>
+                <div class="flex gap-2">
+                    <input type="number" id="recharge-input" placeholder="0.00" class="flex-1 bg-white border border-slate-300 rounded-xl px-4 py-3 font-bold text-lg outline-none text-slate-800">
+                    <button onclick="updateBalanceManually()" class="bg-blue-600 px-6 py-3 rounded-xl font-bold text-white btn-hover">SET</button>
+                </div>
+            </div>
+
+            <button onclick="logoutUser()" class="w-full py-4 text-slate-400 font-bold text-[10px] uppercase tracking-[0.2em] bg-slate-50 rounded-2xl">Cerrar Sesión</button>
+        </div>
+    </div>
+
+    <!-- MODALES -->
+    <div id="wash-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-6 z-[60]">
+        <div class="bg-white w-full max-w-xs rounded-[2.5rem] p-8 text-center shadow-2xl scale-in">
+            <div class="text-5xl mb-4 text-center">🫧</div>
+            <h2 class="text-xl font-black mb-1">Confirmar Lavado</h2>
+            <div class="text-4xl font-black text-slate-800 my-6">$2.25</div>
+            <button onclick="processWash()" class="w-full py-5 bg-blue-600 text-white rounded-2xl font-black text-sm tracking-widest btn-hover shadow-xl uppercase text-white">PAGAR AHORA</button>
+            <button onclick="closeModals()" class="w-full py-3 mt-2 text-slate-400 text-[10px] font-black uppercase">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="dry-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden flex items-center justify-center p-6 z-50">
+        <div class="bg-white w-full max-w-xs rounded-[2.5rem] p-8 text-center shadow-2xl scale-in">
+            <div class="text-5xl mb-4 text-center">💨</div>
+            <h2 class="text-xl font-black mb-1">Secadora</h2>
+            <div class="flex items-center justify-center gap-8 my-8 text-slate-800">
+                <button onclick="adjustCycles(-1)" class="w-12 h-12 bg-slate-100 rounded-2xl font-bold text-2xl">-</button>
+                <div class="flex flex-col"><span id="cycle-count" class="text-4xl font-black">4</span><span class="text-[8px] font-bold text-slate-400">CICLOS</span></div>
+                <button onclick="adjustCycles(1)" class="w-12 h-12 bg-slate-100 rounded-2xl font-bold text-2xl">+</button>
+            </div>
+            <button onclick="processDry()" class="w-full py-5 bg-slate-900 text-white rounded-2xl font-black text-sm tracking-widest btn-hover shadow-xl text-white">PAGAR $<span id="dry-total">2.60</span></button>
+            <button onclick="closeModals()" class="w-full py-3 mt-2 text-slate-400 text-[10px] font-black uppercase">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="admin-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-6 z-50">
+        <div class="bg-white w-full max-w-xs rounded-[2rem] p-8 text-center shadow-2xl scale-in">
+            <div class="text-4xl mb-4 text-center">🐺</div>
+            <h2 class="text-xl font-black mb-1">Pin Admin</h2>
+            <input type="password" id="admin-pass-input" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-4 text-center text-xl font-bold my-4 outline-none text-slate-800" placeholder="••••">
+            <button onclick="checkAdmin()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xs tracking-widest btn-hover shadow-xl text-white">ACCEDER</button>
+            <button onclick="closeModals()" class="w-full py-2 mt-2 text-slate-400 text-[10px] font-black uppercase">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 left-6 right-6 z-[100] hidden">
+        <div class="bg-red-600 text-white p-4 rounded-2xl shadow-2xl flex items-center gap-3">
+            <span class="text-xl">⚠️</span><span id="toast-msg" class="font-bold text-xs">Error</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * LÓGICA DE PERSISTENCIA (LOCAL STORAGE)
+         * Se guarda bajo la llave 'lavanderia_data_v1'
+         */
+        const STORAGE_KEY = 'lavanderia_data_v1';
+
+        let appData = {
+            account: {
+                balance: 0.00, 
+                lastUpdated: new Date().toISOString()
+            },
+            logs: []
+        };
+
+        const CONFIG = {
+            PRICE_WASH: 2.25,
+            PRICE_DRY: 0.65,
+            ADMIN_PIN: "Tauro1996",
+            PROFILES: {
+                "Jose": { icon: "🐺", color: "blue" },
+                "William": { icon: "🦊", color: "emerald" },
+                "Emanuel": { icon: "🐱", color: "amber" },
+                "Martin": { icon: "🦁", color: "rose" }
+            }
+        };
+
+        let session = {
+            user: null,
+            isAdmin: false,
+            tempCycles: 4
+        };
+
+        // --- FUNCIONES DE PERSISTENCIA ---
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                } catch (e) {
+                    console.error("Error cargando datos", e);
+                }
+            }
+        }
+
+        // --- INICIALIZACIÓN ---
+        function init() {
+            loadData();
+            updateBalanceUI();
+            renderLogs();
+        }
+
+        // --- LÓGICA DE NEGOCIO ---
+        function addLog(type, amount, note = "") {
+            const newEntry = {
+                id: Date.now(),
+                user: session.user,
+                icon: CONFIG.PROFILES[session.user].icon,
+                type: type,
+                amount: amount,
+                note: note,
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+            
+            appData.logs.unshift(newEntry);
+            if (appData.logs.length > 50) appData.logs.pop(); 
+            
+            saveData(); // Guardar después de añadir log
+            renderLogs();
+        }
+
+        function updateBalance(newAmount) {
+            appData.account.balance = parseFloat(newAmount.toFixed(2));
+            appData.account.lastUpdated = new Date().toISOString();
+            saveData(); // Guardar después de actualizar saldo
+            updateBalanceUI();
+        }
+
+        // --- ACCIONES DE USUARIO ---
+        function processWash() {
+            if (appData.account.balance < CONFIG.PRICE_WASH) return showToast("Saldo insuficiente");
+            
+            updateBalance(appData.account.balance - CONFIG.PRICE_WASH);
+            addLog("LAVADO", CONFIG.PRICE_WASH);
+            closeModals();
+        }
+
+        function processDry() {
+            const cost = session.tempCycles * CONFIG.PRICE_DRY;
+            if (appData.account.balance < cost) return showToast("Saldo insuficiente");
+            
+            updateBalance(appData.account.balance - cost);
+            addLog("SECADO", cost, `${session.tempCycles} Ciclos`);
+            closeModals();
+        }
+
+        function updateBalanceManually() {
+            const val = parseFloat(document.getElementById('recharge-input').value);
+            if (isNaN(val)) return;
+            
+            updateBalance(val);
+            addLog("RECARGA", val, "Ajuste Admin");
+            document.getElementById('recharge-input').value = "";
+        }
+
+        // --- NAVEGACIÓN Y UI ---
+        function handleLoginClick(user) {
+            if (user === "Jose") {
+                document.getElementById('admin-modal').classList.remove('hidden');
+            } else {
+                enterApp(user, false);
+            }
+        }
+
+        function checkAdmin() {
+            const pin = document.getElementById('admin-pass-input').value;
+            if (pin === CONFIG.ADMIN_PIN) {
+                enterApp("Jose", true);
+                document.getElementById('admin-pass-input').value = "";
+            } else {
+                showToast("Pin incorrecto");
+            }
+        }
+
+        function enterApp(user, isAdmin) {
+            session.user = user;
+            session.isAdmin = isAdmin;
+            
+            document.getElementById('active-icon').innerText = CONFIG.PROFILES[user].icon;
+            document.getElementById('active-name').innerText = user;
+            document.getElementById('view-selection').classList.add('hidden');
+            document.getElementById('view-dashboard').classList.remove('hidden');
+            document.getElementById('admin-modal').classList.add('hidden');
+            
+            if (isAdmin) document.getElementById('admin-tools').classList.remove('hidden');
+            else document.getElementById('admin-tools').classList.add('hidden');
+        }
+
+        function logoutUser() {
+            session.user = null;
+            document.getElementById('view-dashboard').classList.add('hidden');
+            document.getElementById('view-selection').classList.remove('hidden');
+        }
+
+        function renderLogs() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = appData.logs.length === 0 
+                ? '<div class="text-center py-10 opacity-20 text-[10px] font-bold">HISTORIAL VACÍO</div>' 
+                : '';
+
+            appData.logs.forEach(log => {
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-2xl flex justify-between items-center user-card-${log.user.toLowerCase()} scale-in shadow-sm`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">${log.icon}</span>
+                        <div>
+                            <p class="text-[8px] font-black uppercase opacity-40">${log.user} • ${log.timestamp}</p>
+                            <p class="text-xs font-bold text-slate-700">${log.type}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-black text-sm ${log.type === 'RECARGA' ? 'text-green-600' : 'text-slate-800'}">
+                            ${log.type === 'RECARGA' ? '+' : '-'}$${log.amount.toFixed(2)}
+                        </p>
+                        <p class="text-[7px] font-bold text-slate-400 uppercase">${log.note}</p>
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function updateBalanceUI() {
+            document.getElementById('balance-display').innerText = `$${appData.account.balance.toFixed(2)}`;
+        }
+
+        function adjustCycles(n) {
+            session.tempCycles = Math.max(1, session.tempCycles + n);
+            document.getElementById('cycle-count').innerText = session.tempCycles;
+            document.getElementById('dry-total').innerText = (session.tempCycles * CONFIG.PRICE_DRY).toFixed(2);
+        }
+
+        function showWashConfirmation() {
+            if (appData.account.balance < CONFIG.PRICE_WASH) return showToast("Saldo insuficiente");
+            document.getElementById('wash-modal').classList.remove('hidden');
+        }
+
+        function openDryModal() {
+            session.tempCycles = 4;
+            adjustCycles(0);
+            document.getElementById('dry-modal').classList.remove('hidden');
+        }
+
+        function closeModals() {
+            document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            t.classList.remove('hidden');
+            setTimeout(() => t.classList.add('hidden'), 3000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
